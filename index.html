@@ -16,12 +16,33 @@
 <meta name="theme-color" content="#0b1020">
 <style>
   html,body{margin:0;height:100%;background:#0b1020;overflow:hidden}
-  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+  /* deja libre la franja de la isla dinámica y la barra de abajo del iPhone */
+  iframe{position:fixed;border:0;display:block;
+    top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);
+    left:env(safe-area-inset-left);right:env(safe-area-inset-right);
+    width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));
+    height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
 <!-- Página de entrada: solo lleva el ícono y abre la tarjeta en línea (Apps Script) -->
 <iframe src="https://script.google.com/macros/s/AKfycbxrNjoMrIPWbYIbwd2a5MoECmzbSU1pzpWL_JuuYpRF3kiBoovmvELxJo-dGHinBYmX/exec"
         title="Gestión MF" allow="clipboard-read; clipboard-write"></iframe>
+<script>
+/* Guarda la clave en este celular (Safari borra lo que guarda la tarjeta de adentro al cerrar la app).
+   Solo responde a la tarjeta de Apps Script; la clave nunca va en la dirección. */
+(function () {
+  var NAME = 'gestionMfClave';
+  var fromCard = function (o) { return /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(o); };
+  addEventListener('message', function (e) {
+    if (!fromCard(e.origin) || !e.data || typeof e.data !== 'object') return;
+    try {
+      if (e.data.gmf === 'need-key') e.source.postMessage({ gmf: 'key', key: localStorage.getItem(NAME) || '' }, e.origin);
+      else if (e.data.gmf === 'save-key' && /^[\w-]{8,128}$/.test(e.data.key || '')) localStorage.setItem(NAME, e.data.key);
+      else if (e.data.gmf === 'clear-key') localStorage.removeItem(NAME);
+    } catch (err) {}
+  });
+})();
+</script>
 </body>
 </html>
